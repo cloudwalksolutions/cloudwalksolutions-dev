@@ -1,6 +1,6 @@
 terraform {
   backend "gcs" {
-    bucket = "cws-cloudwalksolutions-dev-tfstate"
+    bucket = "cws-cws-dev-tfstate"
     prefix = "terraform/main"
   }
 
@@ -39,7 +39,7 @@ locals {
 
 resource "cloudflare_workers_script" "site" {
   account_id         = data.cloudflare_accounts.this.result[0].id
-  script_name        = "cloudwalksolutions-dev"
+  script_name        = "cws-dev"
   main_module        = "worker.js"
   compatibility_date = "2026-11-01"
   content = join("\n", [
@@ -47,6 +47,10 @@ resource "cloudflare_workers_script" "site" {
     file("${path.module}/../worker/route.js"),
     file("${path.module}/../worker/entry.js"),
   ])
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 resource "cloudflare_workers_route" "site" {
