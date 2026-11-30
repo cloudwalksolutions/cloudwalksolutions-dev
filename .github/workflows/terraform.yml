@@ -51,9 +51,17 @@ jobs:
       - name: Each client gets what it asked for from cloudwalksolutions.dev
         run: |
           site=https://cloudwalksolutions.dev
-          for tool in $(node -e 'console.log(Object.keys(require("./tools.json")).join(" "))'); do
-            curl -fsS -A curl/8 "$site/$tool" | head -1 | grep -qx '#!/bin/sh' || { echo "$tool: curl did not get the shell installer"; exit 1; }
-            curl -fsS -A 'PowerShell/7.5' "$site/$tool" | grep -q -e "^\$repository = " -e "^throw '$tool has no Windows build" || { echo "$tool: PowerShell did not get its answer"; exit 1; }
-            curl -fsS -H 'Accept: text/html' -A 'Mozilla/5.0' "$site/$tool" | grep -q "<h1>$tool</h1>" || { echo "$tool: a browser did not get the page"; exit 1; }
+          check_site() {
+            for tool in $(node -e 'console.log(Object.keys(require("./tools.json")).join(" "))'); do
+              curl -fsS -A curl/8 "$site/$tool" | head -1 | grep -qx '#!/bin/sh' || { echo "$tool: curl did not get the shell installer"; return 1; }
+              curl -fsS -A 'PowerShell/7.5' "$site/$tool" | grep -q -e "^\$repository = " -e "^throw '$tool has no Windows build" || { echo "$tool: PowerShell did not get its answer"; return 1; }
+              curl -fsS -H 'Accept: text/html' -A 'Mozilla/5.0' "$site/$tool" | grep -q "<h1>$tool</h1>" || { echo "$tool: a browser did not get the page"; return 1; }
+            done
+            test "$(curl -s -o /dev/null -w '%{http_code}' "$site/nothing")" = 404 || { echo "an unknown tool was not a 404"; return 1; }
+          }
+          for attempt in 1 2 3 4 5 6 7 8; do
+            check_site && exit 0
+            echo "attempt $attempt failed; the new Worker may still be rolling out"
+            sleep 15
           done
-          test "$(curl -s -o /dev/null -w '%{http_code}' "$site/nothing")" = 404
+          exit 1
