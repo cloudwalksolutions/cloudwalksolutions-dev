@@ -1,0 +1,38 @@
+{
+  "shannon": {
+    "repository": "cloudwalksolutions/shannon-cli",
+    "project": "shannon-cli",
+    "binary": "shannon",
+    "windows": true,
+    "tagline": "Shannon for developers, from the command line.",
+    "steps": [
+      { "title": "Sign in", "command": "shannon login" },
+      { "title": "Start", "command": "shannon" }
+    ],
+    "about": "<p>Shannon is the open-source complement to the proprietary coding assistants: the same kind of help at your terminal, built so any team can run its own, on its own servers and models.</p><p>It's named for <a href=\"https://en.wikipedia.org/wiki/Claude_Shannon\">Claude Shannon</a>, whose 1948 paper <a href=\"https://en.wikipedia.org/wiki/A_Mathematical_Theory_of_Communication\">A Mathematical Theory of Communication</a> founded information theory. Yes, Claude's last name.</p><p><a href=\"https://github.com/cloudwalksolutions/shannon-cli#readme\">Run your own Shannon →</a></p>"
+  },
+  "ccloud": {
+    "repository": "cloudwalksolutions/ccloud",
+    "project": "ccloud",
+    "binary": "ccloud",
+    "windows": false,
+    "tagline": "The developer CLI for your apps in CloudWalk Cloud, or your own Custom Cloud.",
+    "steps": [
+      { "title": "Sign in", "command": "ccloud clusters auth --region <region>" },
+      { "title": "Explore", "command": "ccloud --help" }
+    ],
+    "about": ""
+  },
+  "tars": {
+    "repository": "cloudwalksolutions/machine-setup",
+    "project": "tars",
+    "binary": "tars",
+    "windows": false,
+    "tagline": "Provision a development machine — dotfiles, dev tools, fonts, terminal, byobu sessions, git identities — from a single binary.",
+    "steps": [
+      { "title": "Set up", "command": "tars init" },
+      { "title": "Work", "command": "tars sessions" }
+    ],
+    "about": ""
+  }
+}
