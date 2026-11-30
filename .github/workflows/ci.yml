@@ -1,0 +1,80 @@
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test worker/
+
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Lint each tool's shell installer as it is served
+        run: |
+          for tool in $(node -e 'console.log(Object.keys(require("./tools.json")).join(" "))'); do
+            node scripts/render.js "$tool" install.sh > "$RUNNER_TEMP/$tool.sh"
+            shellcheck "$RUNNER_TEMP/$tool.sh"
+          done
+      - name: Lint the PowerShell installer as it is served
+        shell: pwsh
+        run: |
+          node scripts/render.js shannon install.ps1 > "$env:RUNNER_TEMP/shannon.ps1"
+          Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
+          $findings = Invoke-ScriptAnalyzer -Path "$env:RUNNER_TEMP/shannon.ps1" -Severity Warning, Error
+          if ($findings) { $findings | Format-Table -AutoSize; exit 1 }
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive terraform
+
+  installers:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install each tool's latest release with its served installer
+        if: runner.os != 'Windows'
+        run: |
+          for tool in $(node -e 'console.log(Object.keys(require("./tools.json")).join(" "))'); do
+            variable="$(echo "$tool" | tr '[:lower:]' '[:upper:]')_INSTALL_DIR"
+            node scripts/render.js "$tool" install.sh | env "$variable=$RUNNER_TEMP/$tool-bin" sh
+            "$RUNNER_TEMP/$tool-bin/$(node -e "console.log(require('./tools.json')['$tool'].binary)")" --version
+          done
+      - name: Install each tool with a Windows build, with its served installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $tools = Get-Content tools.json | ConvertFrom-Json
+          foreach ($tool in $tools.PSObject.Properties | Where-Object { $_.Value.windows }) {
+            $installDir = "$env:RUNNER_TEMP\$($tool.Name)-bin"
+            Set-Item "env:$($tool.Name.ToUpper())_INSTALL_DIR" $installDir
+            node scripts/render.js $tool.Name install.ps1 | Out-String | Invoke-Expression
+            & "$installDir\$($tool.Value.binary).exe" --version
+            if ($LASTEXITCODE -ne 0) { throw "$($tool.Name) did not run" }
+          }

@@ -1,0 +1,36 @@
+name: Terraform Workspace
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write
+
+jobs:
+  terraform:
+    uses: cloudwalksolutions/devops-admin/.github/workflows/terraform-core.yml@main
+    secrets:
+      cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+  live:
+    needs: terraform
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Each client gets what it asked for from cloudwalksolutions.dev
+        run: |
+          site=https://cloudwalksolutions.dev
+          for tool in $(node -e 'console.log(Object.keys(require("./tools.json")).join(" "))'); do
+            curl -fsS -A curl/8 "$site/$tool" | head -1 | grep -qx '#!/bin/sh' || { echo "$tool: curl did not get the shell installer"; exit 1; }
+            curl -fsS -A 'PowerShell/7.5' "$site/$tool" | grep -q -e "^\$repository = " -e "^throw '$tool has no Windows build" || { echo "$tool: PowerShell did not get its answer"; exit 1; }
+            curl -fsS -H 'Accept: text/html' -A 'Mozilla/5.0' "$site/$tool" | grep -q "<h1>$tool</h1>" || { echo "$tool: a browser did not get the page"; exit 1; }
+          done
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$site/nothing")" = 404
