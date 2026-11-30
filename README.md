@@ -47,7 +47,7 @@ names them by default.
 
 | Gate | Command |
 |------|---------|
-| Specs | `node --test worker/` |
+| Specs | `node --test worker/*.test.js` |
 | What a client would get | `node scripts/render.js <tool> install.sh` |
 
 Every PR runs the specs, lints the installers as they're served, and installs every tool's latest

@@ -23,7 +23,7 @@ $download = "https://github.com/$repository/releases/download/$tag"
 $work = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid())
 New-Item -ItemType Directory -Path $work | Out-Null
 try {
-    Write-Host "Downloading $name $version for windows/$arch"
+    Write-Output "Downloading $name $version for windows/$arch"
     Invoke-WebRequest -Uri "$download/$archive" -OutFile (Join-Path $work $archive) -UseBasicParsing
     Invoke-WebRequest -Uri "$download/checksums.txt" -OutFile (Join-Path $work 'checksums.txt') -UseBasicParsing
 
@@ -39,7 +39,7 @@ try {
 } finally {
     Remove-Item -Recurse -Force $work
 }
-Write-Host "Installed $name $version to $installDir\$binary.exe"
+Write-Output "Installed $name $version to $installDir\$binary.exe"
 
 $environment = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $true)
 $userPath = $environment.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
@@ -52,8 +52,8 @@ public static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint Msg, UIntPtr wP
     $result = [UIntPtr]::Zero
     [CloudWalk.Environment]::SendMessageTimeout([IntPtr]0xffff, 0x1A, [UIntPtr]::Zero, 'Environment', 2, 5000, [ref]$result) | Out-Null
     $env:Path = "$env:Path;$installDir"
-    Write-Host "Added $installDir to your PATH. Open a new terminal, then: $next"
+    Write-Output "Added $installDir to your PATH. Open a new terminal, then: $next"
 } else {
-    Write-Host "Next: $next"
+    Write-Output "Next: $next"
 }
 $environment.Close()
