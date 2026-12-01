@@ -53,9 +53,11 @@ resource "cloudflare_workers_script" "site" {
   }
 }
 
-resource "cloudflare_workers_route" "site" {
+resource "cloudflare_workers_route" "installer" {
+  for_each = toset(flatten([for tool in keys(local.assets.tools) : [tool, "${tool}/*"]]))
+
   zone_id = data.cloudflare_zones.site.result[0].id
-  pattern = "cloudwalksolutions.dev/*"
+  pattern = "cloudwalksolutions.dev/${each.key}"
   script  = cloudflare_workers_script.site.script_name
 }
 

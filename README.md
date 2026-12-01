@@ -20,7 +20,8 @@ One Cloudflare Worker answers `cloudwalksolutions.dev/<tool>` according to who a
 | A browser | The tool's install page |
 | Anything else (curl, wget) | The shell installer |
 
-`/<tool>/install.sh` and `/<tool>/install.ps1` always return that installer.
+`/<tool>/install.sh` and `/<tool>/install.ps1` always return that installer. Every tool's paths
+skip sign-in; everything else on `cloudwalksolutions.dev` is the developer dashboard, behind it.
 
 The installers download the tool's latest GitHub release for the machine and check it against
 the release's `checksums.txt`. They install to `~/.local/bin` (`%LOCALAPPDATA%\Programs\<tool>`
@@ -45,7 +46,7 @@ names them by default.
 
 ## The developer dashboard
 
-Signed-in developers get a dashboard of their apps: each app's feature environments, linked to
+`https://cloudwalksolutions.dev` is a dashboard of the signed-in developer's apps: each app's feature environments, linked to
 the environment and the pull request it was built from, with your own pull requests first.
 `?app=<name>` shows one app.
 
