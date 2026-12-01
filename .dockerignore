@@ -1,0 +1,9 @@
+node_modules
+.next
+out
+.git
+cypress/screenshots
+cypress/videos
+cypress/downloads
+.env*
+terraform

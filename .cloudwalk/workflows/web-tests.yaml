@@ -1,0 +1,156 @@
+apiVersion: argoproj.io/v1alpha1
+kind: WorkflowTemplate
+metadata:
+  name: web-tests
+  namespace: ci-cws-dev
+spec:
+  serviceAccountName: ci
+  entrypoint: web-tests
+
+  arguments:
+    parameters:
+      - name: repo
+        value: https://github.com/cloudwalksolutions/cws-dev.git
+      - name: sha
+      - name: shards
+        value: "1"
+
+  securityContext:
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    fsGroupChangePolicy: OnRootMismatch
+
+  ttlStrategy:
+    secondsAfterCompletion: 86400
+    secondsAfterFailure: 86400
+
+  activeDeadlineSeconds: 1800
+
+  templates:
+    - name: web-tests
+      dag:
+        tasks:
+          - name: lint
+            template: web-job
+            arguments:
+              parameters:
+                - name: name
+                  value: web-lint
+                - name: script
+                  value: yarn lint
+
+          - name: typecheck
+            template: web-job
+            arguments:
+              parameters:
+                - name: name
+                  value: web-typecheck
+                - name: script
+                  value: yarn typecheck
+
+          - name: unit
+            template: web-job
+            arguments:
+              parameters:
+                - name: name
+                  value: web-unit
+                - name: script
+                  value: yarn test
+
+          - name: e2e
+            template: web-job
+            withSequence:
+              count: "{{workflow.parameters.shards}}"
+            arguments:
+              parameters:
+                - name: name
+                  value: "web-e2e-{{item}}"
+                - name: script
+                  value: |
+                    yarn build
+                    yarn serve &
+                    n=0
+                    until wget -q -O /dev/null http://127.0.0.1:3100/; do
+                      n=$((n+1))
+                      [ "$n" -ge 60 ] && { echo "the export was never served"; exit 1; }
+                      sleep 1
+                    done
+                    SPLIT={{workflow.parameters.shards}} SPLIT_INDEX={{item}} \
+                      npx cypress run --e2e --headless --browser chrome \
+                      --config retries='{"runMode":2,"openMode":0}'
+
+    - name: web-job
+      nodeSelector:
+        kubernetes.io/arch: amd64
+      inputs:
+        parameters:
+          - name: name
+          - name: script
+        artifacts:
+          - name: src
+            path: /src
+            git:
+              repo: "{{workflow.parameters.repo}}"
+              revision: "{{workflow.parameters.sha}}"
+              fetch: ["+refs/heads/*:refs/remotes/origin/*", "+refs/pull/*/head:refs/remotes/origin/pull/*"]
+              usernameSecret:
+                name: repo-token
+                key: username
+              passwordSecret:
+                name: repo-token
+                key: password
+      volumes:
+        - name: yarn
+          emptyDir:
+            sizeLimit: 8Gi
+        - name: home
+          emptyDir:
+            sizeLimit: 4Gi
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 2Gi
+      container:
+        image: mirror.gcr.io/cypress/included:16.2.1
+        workingDir: /src
+        command: [sh, -c]
+        args:
+          - |
+            set -e
+            mkdir -p /cache/mirror "$HOME/bin"
+            npm install --global --prefix "$HOME" yarn@1.22.22
+            export PATH="$HOME/bin:$PATH"
+            printf 'yarn-offline-mirror "/cache/mirror"\nyarn-offline-mirror-pruning false\n' > "$HOME/.yarnrc"
+            yarn install --frozen-lockfile --prefer-offline || {
+              echo "discarding the mirror and fetching again" >&2
+              rm -rf /cache/mirror && mkdir -p /cache/mirror
+              yarn install --frozen-lockfile
+            }
+            {{inputs.parameters.script}}
+        env:
+          - name: HOME
+            value: /home/ci
+          - name: YARN_CACHE_FOLDER
+            value: /yarn
+          - name: FORCE_COLOR
+            value: "1"
+          - name: NEXT_TELEMETRY_DISABLED
+            value: "1"
+        volumeMounts:
+          - name: ci-cache
+            mountPath: /cache
+            subPath: "{{inputs.parameters.name}}"
+          - name: yarn
+            mountPath: /yarn
+          - name: home
+            mountPath: /home/ci
+          - name: shm
+            mountPath: /dev/shm
+        resources:
+          requests:
+            cpu: 1
+            memory: 2Gi
+            ephemeral-storage: 8Gi
+          limits:
+            memory: 4Gi

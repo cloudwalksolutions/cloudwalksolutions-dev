@@ -1,0 +1,15 @@
+api:
+  enabled: false
+
+postgres:
+  enabled: false
+
+django:
+  enabled: false
+
+external_secrets:
+  enabled: false
+
+nginx:
+  containerPort: 3000
+  healthCheckPath: /health/

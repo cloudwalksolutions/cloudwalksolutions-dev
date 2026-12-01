@@ -1,0 +1,91 @@
+apiVersion: argoproj.io/v1alpha1
+kind: WorkflowTemplate
+metadata:
+  name: system-tests
+  namespace: ci-cws-dev
+spec:
+  serviceAccountName: ci
+  entrypoint: system-tests
+
+  synchronization:
+    mutexes:
+      - name: "system-tests-{{workflow.parameters.pr}}"
+
+  arguments:
+    parameters:
+      - name: sha
+      - name: pr
+      - name: domain
+        value: cloudwalksolutions.dev
+
+  securityContext:
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    fsGroupChangePolicy: OnRootMismatch
+
+  ttlStrategy:
+    secondsAfterCompletion: 86400
+    secondsAfterFailure: 86400
+
+  activeDeadlineSeconds: 3600
+
+  templates:
+    - name: system-tests
+      dag:
+        tasks:
+          - name: environment
+            templateRef:
+              name: platform
+              template: environment
+              clusterScope: true
+            arguments:
+              parameters:
+                - name: pr
+                  value: "{{workflow.parameters.pr}}"
+
+          - name: deployed
+            depends: environment
+            when: "'{{workflow.parameters.pr}}' != ''"
+            template: deployed
+            arguments:
+              parameters:
+                - name: lifecycle
+                  value: "{{tasks.environment.outputs.parameters.name}}"
+
+    - name: deployed
+      inputs:
+        parameters:
+          - name: lifecycle
+      script:
+        image: mirror.gcr.io/curlimages/curl:8.11.1
+        command: [sh]
+        env:
+          - name: CLIENT_ID
+            valueFrom:
+              secretKeyRef: {name: preview-access, key: client-id}
+          - name: CLIENT_SECRET
+            valueFrom:
+              secretKeyRef: {name: preview-access, key: client-secret}
+        source: |
+          url="https://{{inputs.parameters.lifecycle}}.{{workflow.parameters.domain}}"
+          get() {
+            curl -fsS --max-time 20 -H "CF-Access-Client-Id: $CLIENT_ID" -H "CF-Access-Client-Secret: $CLIENT_SECRET" "$@"
+          }
+
+          n=0
+          until [ "$(get "$url/version.txt")" = "{{workflow.parameters.sha}}" ]; do
+            n=$((n+1))
+            [ "$n" -ge 120 ] && { echo "$url never served {{workflow.parameters.sha}}" >&2; exit 1; }
+            echo "waiting for $url to serve {{workflow.parameters.sha}}" >&2
+            sleep 15
+          done
+          get -o /dev/null "$url/health/"
+          get -o /dev/null "$url/"
+          echo "$url serves {{workflow.parameters.sha}}"
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            memory: 64Mi

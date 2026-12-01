@@ -1,0 +1,49 @@
+apiVersion: argoproj.io/v1alpha1
+kind: WorkflowTemplate
+metadata:
+  name: build-images
+  namespace: ci-cws-dev
+spec:
+  serviceAccountName: builder
+  entrypoint: build-images
+
+  arguments:
+    parameters:
+      - name: repo
+        value: https://github.com/cloudwalksolutions/cws-dev.git
+      - name: revision
+        value: main
+      - name: sha
+        value: ""
+      - name: pr
+      - name: registry
+        value: us-central1-docker.pkg.dev/on-prem-cw-admin-project/dev-cws-dev-images
+
+  ttlStrategy:
+    secondsAfterCompletion: 86400
+    secondsAfterFailure: 86400
+
+  activeDeadlineSeconds: 3600
+
+  templates:
+    - name: build-images
+      steps:
+        - - name: web
+            templateRef:
+              name: platform
+              template: image
+              clusterScope: true
+            arguments:
+              parameters:
+                - name: name
+                  value: web
+                - name: context
+                  value: .
+                - name: registry
+                  value: "{{workflow.parameters.registry}}/pr-{{workflow.parameters.pr}}"
+                - name: tag
+                  value: "{{workflow.parameters.sha}}"
+                - name: repo
+                  value: "{{workflow.parameters.repo}}"
+                - name: revision
+                  value: "{{workflow.parameters.revision}}"
