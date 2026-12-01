@@ -1,0 +1,37 @@
+.page { max-width: 52rem; margin: 0 auto; padding: 3rem 1rem 4rem; }
+
+.brand { font-weight: 600; letter-spacing: 0.02em; color: var(--secondary); font-size: 0.875rem; }
+
+.title { margin: 2rem 0 0.25rem; font: 700 2.5rem/1.1 var(--mono); color: var(--heading); }
+
+.note { margin: 0 0 1.5rem; color: var(--muted); font-size: 0.95rem; }
+
+.app {
+  margin: 0 0 1rem;
+  padding: 1rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+}
+
+.app .note { margin: 0; }
+
+.appName { margin: 0 0 0.5rem; font: 600 1.125rem var(--mono); color: var(--heading); }
+
+.previews { list-style: none; margin: 0; padding: 0; }
+
+.preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--rule);
+}
+
+.environment { font-family: var(--mono); min-width: 8rem; }
+
+.pull { color: var(--text); overflow-wrap: anywhere; }
+
+.number { font-family: var(--mono); color: var(--secondary); }
+
+.author { color: var(--muted); }

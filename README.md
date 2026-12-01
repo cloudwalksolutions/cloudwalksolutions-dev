@@ -43,16 +43,30 @@ names them by default.
 | `steps` | What to run after installing; the first is printed when the install finishes |
 | `about` | Optional HTML shown under the steps |
 
+## The developer dashboard
+
+Signed-in developers get a dashboard of their apps: each app's feature environments, linked to
+the environment and the pull request it was built from, with your own pull requests first.
+`?app=<name>` shows one app.
+
+It is a static Next.js export (`app/`, its logic in `lib/`) served by nginx (`Dockerfile`,
+`nginx.conf`). It reads the CloudWalk dev gateway on its own origin under `/v1/`, which Cloudflare
+routes there, so the site has no backend of its own. The CloudWalk platform builds and deploys it
+from `.cloudwalk/workflows/` and `helm/values/`, with a preview for every pull request.
+
 ## Development
 
 | Gate | Command |
 |------|---------|
-| Specs | `node --test worker/*.test.js` |
+| Worker specs | `yarn test:worker` |
 | What a client would get | `node scripts/render.js <tool> install.sh` |
+| Dashboard unit tests | `yarn test` |
+| Lint, types | `yarn lint`, `yarn typecheck` |
+| Dashboard end to end | `yarn build`, `PORT=3131 yarn serve`, then `APP_URL=http://127.0.0.1:3131 yarn e2e` |
 
-Every PR runs the specs, lints the installers as they're served, and installs every tool's latest
-release with them on macOS, Linux and Windows. Terraform in `terraform/` plans on PRs and applies
-on merge, then checks the live site.
+Every PR runs the Worker specs, lints the installers as they're served, and installs every tool's
+latest release with them on macOS, Linux and Windows; the platform runs the dashboard's gates.
+Terraform in `terraform/` plans on PRs and applies on merge, then checks the live site.
 
 ## License
 
