@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { dashboard, type AppView, type Preview } from "@/lib/dashboard";
+import { countByTenant, dashboard, type AppView, type Preview, type TenantCount } from "@/lib/dashboard";
 import { loadDashboard } from "@/lib/gateway";
 import styles from "./page.module.css";
 
-type State = { apps: AppView[]; email: string } | { error: string } | null;
+type State = { apps: AppView[]; tenants: TenantCount[]; email: string } | { error: string } | null;
 
 export default function Home() {
   const [state, setState] = useState<State>(null);
@@ -15,7 +15,8 @@ export default function Home() {
     loadDashboard()
       .then(({ me, apps, pulls }) => {
         const asked = only ? apps.filter((app) => app.name === only) : apps;
-        setState({ apps: dashboard(asked, pulls, me.github), email: me.email });
+        const views = dashboard(asked, pulls, me.github);
+        setState({ apps: views, tenants: countByTenant(views, pulls), email: me.email });
       })
       .catch((error: Error) => setState({ error: error.message }));
   }, []);
@@ -33,11 +34,41 @@ export default function Home() {
       {state && "apps" in state && (
         <>
           <p className={styles.note}>Signed in as {state.email}</p>
+          <TenantCounts tenants={state.tenants} />
           <Section title="Applications" testId="apps" apps={state.apps.filter((app) => app.kind === "app")} />
           <Section title="Websites" testId="websites" apps={state.apps.filter((app) => app.kind === "website")} />
         </>
       )}
     </main>
+  );
+}
+
+function TenantCounts({ tenants }: { tenants: TenantCount[] }) {
+  if (tenants.length === 0) return null;
+  return (
+    <div className={styles.section}>
+      <h2 className={styles.sectionTitle}>Tenants</h2>
+      <table className={styles.tenantCounts}>
+        <thead>
+          <tr>
+            <th>Tenant</th>
+            <th>Apps</th>
+            <th>Feature environments</th>
+            <th>Open pull requests</th>
+          </tr>
+        </thead>
+        <tbody>
+          {tenants.map((row) => (
+            <tr key={row.tenant} data-testid={`tenant-${row.tenant}`}>
+              <td>{row.tenant}</td>
+              <td>{row.apps}</td>
+              <td data-testid="tenant-previews">{row.previews}</td>
+              <td data-testid="tenant-pulls">{row.pulls}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
