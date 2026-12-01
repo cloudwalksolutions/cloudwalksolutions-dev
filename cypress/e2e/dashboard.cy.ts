@@ -3,6 +3,7 @@ const apps = {
     {
       name: "blog",
       repo: "acme/blog",
+      kind: "website",
       environments: [{ name: "prod", namespace: "prod-blog", url: "https://blog.example" }],
     },
     {
@@ -46,6 +47,14 @@ describe("the developer dashboard", () => {
       cy.get('[data-testid="preview-link"]').should("have.attr", "href", "https://shop-12.shop.dev");
       cy.get('[data-testid="pull-link"]').should("have.attr", "href", "https://github.com/acme/shop/pull/12");
     });
+  });
+
+  it("lists websites in their own section, below the apps", () => {
+    cy.visit("/");
+
+    cy.get('[data-testid="apps"] [data-testid="app-shop"]').should("exist");
+    cy.get('[data-testid="websites"] [data-testid="app-blog"]').should("exist");
+    cy.get('[data-testid="apps"] ~ [data-testid="websites"]').should("exist");
   });
 
   it("shows only the app a link asks for", () => {

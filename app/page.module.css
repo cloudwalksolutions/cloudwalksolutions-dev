@@ -35,3 +35,14 @@
 .number { font-family: var(--mono); color: var(--secondary); }
 
 .author { color: var(--muted); }
+
+.section { margin-top: 2rem; }
+
+.sectionTitle {
+  margin: 0 0 0.75rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--secondary);
+}
