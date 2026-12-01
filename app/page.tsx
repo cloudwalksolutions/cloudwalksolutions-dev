@@ -24,7 +24,7 @@ export default function Home() {
     <main className={styles.page}>
       <div className={styles.brand}>CloudWalk Solutions</div>
       <h1 className={styles.title}>Your apps</h1>
-      {state === null && <p className={styles.note}>Asking the dev gateway what is up…</p>}
+      {state === null && <p className={styles.note}>Loading…</p>}
       {state && "error" in state && (
         <p className={styles.note} data-testid="gateway-error">
           Could not list your apps: {state.error}.
@@ -32,7 +32,7 @@ export default function Home() {
       )}
       {state && "apps" in state && (
         <>
-          <p className={styles.note}>Signed in as {state.email}. Feature environments up now, with the pull request behind each.</p>
+          <p className={styles.note}>Signed in as {state.email}</p>
           <Section title="Applications" testId="apps" apps={state.apps.filter((app) => app.kind === "app")} />
           <Section title="Websites" testId="websites" apps={state.apps.filter((app) => app.kind === "website")} />
         </>
@@ -60,7 +60,7 @@ function AppCard({ app }: { app: AppView }) {
         {app.repo ? <a href={`https://github.com/${app.repo}`}>{app.name}</a> : app.name}
       </h2>
       {app.previews.length === 0 ? (
-        <p className={styles.note}>No feature environments up.</p>
+        <p className={styles.note}>No feature environments</p>
       ) : (
         <ul className={styles.previews}>
           {app.previews.map((preview) => (
