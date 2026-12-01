@@ -52,6 +52,15 @@ describe("dashboard", () => {
 
     expect(apps.map((a) => a.name)).toEqual(["shop", "blog", "cart"]);
   });
+
+  it("says which are websites, and leaves platform services out", () => {
+    const site: App = { name: "site", kind: "website", environments: [] };
+    const wiki: App = { name: "wiki", kind: "platform", environments: [] };
+
+    const apps = dashboard([shop, site, wiki], {});
+
+    expect(apps.map((a) => [a.name, a.kind])).toEqual([["shop", "app"], ["site", "website"]]);
+  });
 });
 
 function preview(name: string) {

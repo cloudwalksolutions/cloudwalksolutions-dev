@@ -33,12 +33,23 @@ export default function Home() {
       {state && "apps" in state && (
         <>
           <p className={styles.note}>Signed in as {state.email}. Feature environments up now, with the pull request behind each.</p>
-          {state.apps.map((app) => (
-            <AppCard key={app.name} app={app} />
-          ))}
+          <Section title="Applications" testId="apps" apps={state.apps.filter((app) => app.kind === "app")} />
+          <Section title="Websites" testId="websites" apps={state.apps.filter((app) => app.kind === "website")} />
         </>
       )}
     </main>
+  );
+}
+
+function Section({ title, testId, apps }: { title: string; testId: string; apps: AppView[] }) {
+  if (apps.length === 0) return null;
+  return (
+    <div className={styles.section} data-testid={testId}>
+      <h2 className={styles.sectionTitle}>{title}</h2>
+      {apps.map((app) => (
+        <AppCard key={app.name} app={app} />
+      ))}
+    </div>
   );
 }
 
