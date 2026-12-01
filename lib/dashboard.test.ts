@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dashboard, rollup, type App, type Pull } from "./dashboard";
+import { countByTenant, dashboard, type App, type Pull } from "./dashboard";
 
 const shop: App = {
   name: "shop",
@@ -63,12 +63,12 @@ describe("dashboard", () => {
   });
 });
 
-describe("rollup", () => {
+describe("countByTenant", () => {
   it("counts each tenant's apps, feature environments and open pull requests", () => {
     const pulls = { shop: [pullFor("shop-12", "ana"), pullFor("shop-13", "bo")] };
     const apps = dashboard([{ ...shop, tenant: "acme" }, { name: "blog", tenant: "bolt", environments: [] }], pulls);
 
-    expect(rollup(apps, pulls)).toEqual([
+    expect(countByTenant(apps, pulls)).toEqual([
       { tenant: "acme", apps: 1, previews: 1, pulls: 2 },
       { tenant: "bolt", apps: 1, previews: 0, pulls: 0 },
     ]);
@@ -77,7 +77,7 @@ describe("rollup", () => {
   it("is empty when every app you can see is one tenant's", () => {
     const apps = dashboard([{ ...shop, tenant: "acme" }, { name: "blog", tenant: "acme", environments: [] }], {});
 
-    expect(rollup(apps, {})).toEqual([]);
+    expect(countByTenant(apps, {})).toEqual([]);
   });
 });
 

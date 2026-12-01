@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { dashboard, rollup, type AppView, type Preview, type TenantRollup } from "@/lib/dashboard";
+import { countByTenant, dashboard, type AppView, type Preview, type TenantCount } from "@/lib/dashboard";
 import { loadDashboard } from "@/lib/gateway";
 import styles from "./page.module.css";
 
-type State = { apps: AppView[]; tenants: TenantRollup[]; email: string } | { error: string } | null;
+type State = { apps: AppView[]; tenants: TenantCount[]; email: string } | { error: string } | null;
 
 export default function Home() {
   const [state, setState] = useState<State>(null);
@@ -16,7 +16,7 @@ export default function Home() {
       .then(({ me, apps, pulls }) => {
         const asked = only ? apps.filter((app) => app.name === only) : apps;
         const views = dashboard(asked, pulls, me.github);
-        setState({ apps: views, tenants: rollup(views, pulls), email: me.email });
+        setState({ apps: views, tenants: countByTenant(views, pulls), email: me.email });
       })
       .catch((error: Error) => setState({ error: error.message }));
   }, []);
@@ -34,7 +34,7 @@ export default function Home() {
       {state && "apps" in state && (
         <>
           <p className={styles.note}>Signed in as {state.email}</p>
-          <Rollup tenants={state.tenants} />
+          <TenantCounts tenants={state.tenants} />
           <Section title="Applications" testId="apps" apps={state.apps.filter((app) => app.kind === "app")} />
           <Section title="Websites" testId="websites" apps={state.apps.filter((app) => app.kind === "website")} />
         </>
@@ -43,12 +43,12 @@ export default function Home() {
   );
 }
 
-function Rollup({ tenants }: { tenants: TenantRollup[] }) {
+function TenantCounts({ tenants }: { tenants: TenantCount[] }) {
   if (tenants.length === 0) return null;
   return (
     <div className={styles.section}>
       <h2 className={styles.sectionTitle}>Tenants</h2>
-      <table className={styles.rollup}>
+      <table className={styles.tenantCounts}>
         <thead>
           <tr>
             <th>Tenant</th>
@@ -59,11 +59,11 @@ function Rollup({ tenants }: { tenants: TenantRollup[] }) {
         </thead>
         <tbody>
           {tenants.map((row) => (
-            <tr key={row.tenant} data-testid={`rollup-${row.tenant}`}>
+            <tr key={row.tenant} data-testid={`tenant-${row.tenant}`}>
               <td>{row.tenant}</td>
               <td>{row.apps}</td>
-              <td data-testid="rollup-previews">{row.previews}</td>
-              <td data-testid="rollup-pulls">{row.pulls}</td>
+              <td data-testid="tenant-previews">{row.previews}</td>
+              <td data-testid="tenant-pulls">{row.pulls}</td>
             </tr>
           ))}
         </tbody>

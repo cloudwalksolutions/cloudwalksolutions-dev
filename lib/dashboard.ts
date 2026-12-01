@@ -43,10 +43,10 @@ export function dashboard(apps: App[], pulls: Record<string, Pull[]>, me?: strin
   return views.sort((a, b) => Number(hasMine(b)) - Number(hasMine(a)));
 }
 
-export type TenantRollup = { tenant: string; apps: number; previews: number; pulls: number };
+export type TenantCount = { tenant: string; apps: number; previews: number; pulls: number };
 
-export function rollup(apps: AppView[], pulls: Record<string, Pull[]>): TenantRollup[] {
-  const byTenant = new Map<string, TenantRollup>();
+export function countByTenant(apps: AppView[], pulls: Record<string, Pull[]>): TenantCount[] {
+  const byTenant = new Map<string, TenantCount>();
   for (const app of apps) {
     if (!app.tenant) continue;
     const row = byTenant.get(app.tenant) ?? { tenant: app.tenant, apps: 0, previews: 0, pulls: 0 };

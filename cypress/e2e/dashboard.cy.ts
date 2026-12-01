@@ -62,11 +62,11 @@ describe("the developer dashboard", () => {
   it("sums up each tenant's feature environments and open pull requests when you can see several", () => {
     cy.visit("/");
 
-    cy.get('[data-testid="rollup-acme"]').within(() => {
-      cy.get('[data-testid="rollup-previews"]').should("have.text", "1");
-      cy.get('[data-testid="rollup-pulls"]').should("have.text", "1");
+    cy.get('[data-testid="tenant-acme"]').within(() => {
+      cy.get('[data-testid="tenant-previews"]').should("have.text", "1");
+      cy.get('[data-testid="tenant-pulls"]').should("have.text", "1");
     });
-    cy.get('[data-testid="rollup-bolt"]').should("exist");
+    cy.get('[data-testid="tenant-bolt"]').should("exist");
   });
 
   it("shows only the app a link asks for", () => {

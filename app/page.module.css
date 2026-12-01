@@ -38,7 +38,7 @@
 
 .section { margin-top: 2rem; }
 
-.rollup {
+.tenantCounts {
   width: 100%;
   border-collapse: collapse;
   background: var(--surface);
@@ -47,13 +47,13 @@
   font-size: 0.9rem;
 }
 
-.rollup th,
-.rollup td { padding: 0.5rem 1rem; text-align: left; border-top: 1px solid var(--rule); }
+.tenantCounts th,
+.tenantCounts td { padding: 0.5rem 1rem; text-align: left; border-top: 1px solid var(--rule); }
 
-.rollup th { color: var(--secondary); font-weight: 500; border-top: none; }
+.tenantCounts th { color: var(--secondary); font-weight: 500; border-top: none; }
 
-.rollup td:not(:first-child),
-.rollup th:not(:first-child) { text-align: right; font-family: var(--mono); }
+.tenantCounts td:not(:first-child),
+.tenantCounts th:not(:first-child) { text-align: right; font-family: var(--mono); }
 
 .sectionTitle {
   margin: 0 0 0.75rem;
