@@ -58,3 +58,20 @@ resource "cloudflare_workers_route" "site" {
   pattern = "cloudwalksolutions.dev/*"
   script  = cloudflare_workers_script.site.script_name
 }
+
+resource "cloudflare_zero_trust_access_policy" "anyone" {
+  account_id = data.cloudflare_accounts.this.result[0].id
+  name       = "anyone may install CloudWalk's tools"
+  decision   = "bypass"
+  include    = [{ everyone = {} }]
+}
+
+resource "cloudflare_zero_trust_access_application" "installer" {
+  for_each = local.assets.tools
+
+  account_id = data.cloudflare_accounts.this.result[0].id
+  name       = "cloudwalksolutions.dev/${each.key}"
+  domain     = "cloudwalksolutions.dev/${each.key}"
+  type       = "self_hosted"
+  policies   = [{ id = cloudflare_zero_trust_access_policy.anyone.id, precedence = 1 }]
+}
