@@ -2,13 +2,15 @@ const apps = {
   apps: [
     {
       name: "blog",
-      repo: "acme/blog",
+      repo: "bolt/blog",
       kind: "website",
+      tenant: "bolt",
       environments: [{ name: "prod", namespace: "prod-blog", url: "https://blog.example" }],
     },
     {
       name: "shop",
       repo: "acme/shop",
+      tenant: "acme",
       environments: [
         { name: "prod", namespace: "prod-shop", url: "https://shop.example" },
         { name: "shop-12", namespace: "shop-12-shop", url: "https://shop-12.shop.dev" },
@@ -55,6 +57,16 @@ describe("the developer dashboard", () => {
     cy.get('[data-testid="apps"] [data-testid="app-shop"]').should("exist");
     cy.get('[data-testid="websites"] [data-testid="app-blog"]').should("exist");
     cy.get('[data-testid="apps"] ~ [data-testid="websites"]').should("exist");
+  });
+
+  it("sums up each tenant's feature environments and open pull requests when you can see several", () => {
+    cy.visit("/");
+
+    cy.get('[data-testid="rollup-acme"]').within(() => {
+      cy.get('[data-testid="rollup-previews"]').should("have.text", "1");
+      cy.get('[data-testid="rollup-pulls"]').should("have.text", "1");
+    });
+    cy.get('[data-testid="rollup-bolt"]').should("exist");
   });
 
   it("shows only the app a link asks for", () => {

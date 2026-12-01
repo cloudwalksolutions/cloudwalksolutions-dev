@@ -1,6 +1,6 @@
 export type Environment = { name: string; namespace: string; url?: string };
 
-export type App = { name: string; repo?: string; kind?: Kind; environments: Environment[] };
+export type App = { name: string; repo?: string; kind?: Kind; tenant?: string; environments: Environment[] };
 
 export type Check = { flow: string; status: string; run: string };
 
@@ -19,7 +19,7 @@ export type Preview = { name: string; url: string; pull?: Pull };
 
 export type Kind = "app" | "website" | "platform";
 
-export type AppView = { name: string; repo?: string; kind: Kind; previews: Preview[] };
+export type AppView = { name: string; repo?: string; kind: Kind; tenant?: string; previews: Preview[] };
 
 const lasting = ["ci", "prod", "stage"];
 
@@ -30,6 +30,7 @@ export function dashboard(apps: App[], pulls: Record<string, Pull[]>, me?: strin
     name: app.name,
     repo: app.repo,
     kind: app.kind ?? "app",
+    tenant: app.tenant,
     previews: app.environments
       .filter((env) => env.url && !lasting.includes(env.name))
       .map((env) => ({
@@ -40,4 +41,19 @@ export function dashboard(apps: App[], pulls: Record<string, Pull[]>, me?: strin
       .sort((a, b) => Number(isMine(b)) - Number(isMine(a))),
   }));
   return views.sort((a, b) => Number(hasMine(b)) - Number(hasMine(a)));
+}
+
+export type TenantRollup = { tenant: string; apps: number; previews: number; pulls: number };
+
+export function rollup(apps: AppView[], pulls: Record<string, Pull[]>): TenantRollup[] {
+  const byTenant = new Map<string, TenantRollup>();
+  for (const app of apps) {
+    if (!app.tenant) continue;
+    const row = byTenant.get(app.tenant) ?? { tenant: app.tenant, apps: 0, previews: 0, pulls: 0 };
+    row.apps += 1;
+    row.previews += app.previews.length;
+    row.pulls += (pulls[app.name] ?? []).length;
+    byTenant.set(app.tenant, row);
+  }
+  return byTenant.size > 1 ? [...byTenant.values()] : [];
 }
